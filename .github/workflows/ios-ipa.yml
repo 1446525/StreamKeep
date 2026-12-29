@@ -2,11 +2,12 @@ name: Build iOS IPA
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
 
 permissions:
-  contents: read
+  contents: write
+
+env:
+  RELEASE_TAG: v1.0.0
 
 jobs:
   build-ipa:
@@ -46,3 +47,18 @@ jobs:
           path: ${{ runner.temp }}/StreamKeep-unsigned.ipa
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish GitHub release
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          IPA="$RUNNER_TEMP/StreamKeep-unsigned.ipa"
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" "$IPA" --clobber
+          else
+            gh release create "$RELEASE_TAG" "$IPA" \
+              --target "$GITHUB_SHA" \
+              --title "StreamKeep $RELEASE_TAG" \
+              --notes "Unsigned iOS IPA built from commit $GITHUB_SHA. This IPA is not signed with Apple credentials and will not install on a device until it is signed."
+          fi
