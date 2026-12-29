@@ -34,9 +34,11 @@ final class WebViewModel: ObservableObject {
         view.allowsBackForwardNavigationGestures = true
         webView = view
         WKContentRuleListStore.default().compileContentRuleList(forIdentifier: "StreamKeepBlocklist", encodedContentRuleList: source) { [weak self, weak view] list, _ in
-            guard let list, let view else { return }
-            controller.add(list)
             Task { @MainActor in
+                guard let view else { return }
+                if let list {
+                    view.configuration.userContentController.add(list)
+                }
                 self?.address = "https://www.youtube.com"
                 view.load(URLRequest(url: URL(string: "https://www.youtube.com")!))
             }
